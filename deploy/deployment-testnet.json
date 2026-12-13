@@ -1,0 +1,13 @@
+{
+  "hash": "0x21fce384cadbdf291e7902caa9b225a10d9dda48e0e16560950d12b2b6a19167",
+  "address": "0x43215f2ce9607Cba96ca96198719188f25c5d7C0",
+  "args": [
+    1000000,
+    10000,
+    60,
+    1
+  ],
+  "deployer": "0x3eFc803E71141741C245783e60ca3F58938bc646",
+  "at": "2026-12-13T17:34:00.841Z",
+  "status": "ACCEPTED"
+}

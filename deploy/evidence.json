@@ -1,0 +1,191 @@
+[
+  {
+    "at": "2026-12-13T17:36:14.726Z",
+    "step": "E1 direct settlement + finalize",
+    "tx": "tx-0",
+    "settleHash": "0x42f3be7523d5a14bd738764a3f1dc9f9347acfa2b7f04a524b8be3c3d156835c",
+    "finalizeHash": "0xc3ed6e51ec8625eae5910a41b4a8ec0d9ed935711f332cf059a10012b2a65bca",
+    "before": {
+      "lockedB": 0,
+      "balB": 0
+    },
+    "mid": {
+      "tx": "tx-0",
+      "lockedB": 100,
+      "balB": 0
+    },
+    "after": {
+      "status": "CONFIRMED",
+      "lockedB": 0,
+      "balB": 100
+    }
+  },
+  {
+    "at": "2026-12-13T17:37:01.210Z",
+    "step": "E2 delegated settlement + LLM confirm",
+    "approveHash": "0xeb9c3e32dd032756497f55fe37c640c937d873a9e570ccd52608ca34509e15d6",
+    "settleHash": "0x7f7286853c7a05c86ca47ad62541e1079026edba9a8a64904eb10acde4609e97",
+    "challengeHash": "0x13bca8649af9ff3bcbf0981a10acc7af97464c8c720cc46c39d3782adecd67df",
+    "tx": "tx-1",
+    "operator": "0xe58ba9f8636d38284220b11ded50709c8ac81cdc",
+    "allowanceReserved": 200,
+    "allowanceBefore": 500,
+    "allowanceAfterReserve": 300,
+    "allowanceAfterConfirm": 300,
+    "status": "CONFIRMED",
+    "finalized": true,
+    "verdict": "confirm",
+    "balB": 300,
+    "lockedB": 0
+  },
+  {
+    "at": "2026-12-13T17:37:17.303Z",
+    "step": "E3 equivalent address spellings",
+    "settleHash": "0x4755bd78fd7916ec09522413c3b954d8961d6cabd6666fd9bdb0cc5b1fa875cc",
+    "tx": "tx-2",
+    "spellingSent": "0x694B7D148B90C36BA68581338111B8146EEB289E",
+    "lockedLower": 50,
+    "lockedUpper": 50,
+    "lockedMixedInput": 50
+  },
+  {
+    "at": "2026-12-13T17:39:07.307Z",
+    "step": "E4 forged settlement -> escrow rollback",
+    "before": {
+      "balA": 989650,
+      "lockedB": 50
+    },
+    "forgeHash": "0x000e058450d2851f576f4b07ab2f692b8d67f2aaebb4d4ab38b245498621043f",
+    "challengeHash": "0xdb56588e8ed54ee869b5066258a7a482f731a98e65fa0ff9074109b9fbeaaa6d",
+    "tx": "tx-3",
+    "forgedPreconditionBalance": 29,
+    "forgedAmount": 30,
+    "status": "ROLLED_BACK",
+    "verdict": "rollback",
+    "recovery": {
+      "mode": "escrow",
+      "paid": 30
+    },
+    "balA": 989650,
+    "lockedB": 50
+  },
+  {
+    "at": "2026-12-13T17:42:28.559Z",
+    "step": "E5 spent-then-challenged rollback (recovery ladder)",
+    "forgeHash": "0xe0ef611736a87f86e57e32e4b35df77bc5786ecf7fb92f8ca6b13321b507a16c",
+    "finalizeHash": "0x19f2428cb45ac0e4ec6c4d23fd6572562f73cefd488eb2a5e2e8226c1bd1ec3b",
+    "onwardSpendHash": "0xe41ba33bec606156292ee1d0194847efac3e045339242c853a1ed122bdfab0be",
+    "onwardFinalizeHash": "0xe3da51967ac4a18d0cc6dc54fa7ac4baefec52c09ea7da84c627ca38b429cf95",
+    "lateChallengeHash": "0x2f5416acb0e439bc7b5536f053b4b967baa20dff8249f552888a10ace8ffbfea",
+    "tx": "tx-4",
+    "onwardTx": "tx-5",
+    "balCAfterFinalize": 20000,
+    "preChallenge": {
+      "balC": 100,
+      "balD": 19900
+    },
+    "status": "ROLLED_BACK",
+    "verdict": "rollback",
+    "recovery": {
+      "from_debtor": 100,
+      "from_insurance": 10000,
+      "mode": "ladder",
+      "shortfall": 9900
+    },
+    "after": {
+      "balA": 979750,
+      "balC": 0,
+      "balD": 19900,
+      "insurance": 0,
+      "receivableCtoA": 9900
+    }
+  },
+  {
+    "at": "2026-12-13T17:43:56.230Z",
+    "step": "E6 receivable repayment on inflow",
+    "settleHash": "0x81af60939f266d3191ec9987f4cfb31eb51c261627606a43ff519341871d3cdb",
+    "finalizeHash": "0xb2e1c3e96a3c044999fe9a8af1a1c90984b5b962a5351b97102cc085e6436ba9",
+    "tx": "tx-6",
+    "after": {
+      "balA": 979650,
+      "balC": 100,
+      "receivableCtoA": 0,
+      "supply": 1000000
+    }
+  },
+  {
+    "at": "2026-12-13T17:44:19.149Z",
+    "step": "E7 invalid address spellings rejected",
+    "attempts": [
+      {
+        "candidate": "0x694b7D148b90C36Ba68581338111b8146eeb289E",
+        "result": "transfer failed: status=ACCEPTED result=FINISHED_WITH_ERROR 1"
+      },
+      {
+        "candidate": "0x0000000000000000000000000000000000000000",
+        "result": "transfer failed: status=ACCEPTED result=FINISHED_WITH_ERROR 1"
+      },
+      {
+        "candidate": "0x1234",
+        "result": "transfer failed: status=ACCEPTED result=FINISHED_WITH_ERROR 1"
+      }
+    ],
+    "supply": 1000000
+  },
+  {
+    "at": "2026-12-13T17:46:44.638Z",
+    "step": "E8 supply invariant read back from chain",
+    "supply": 1000000,
+    "insurance": 0,
+    "rows": {
+      "A": {
+        "address": "0x3eFc803E71141741C245783e60ca3F58938bc646",
+        "spendable": 979650,
+        "locked": 0
+      },
+      "B": {
+        "address": "0x694B7D148b90C36Ba68581338111b8146eeb289E",
+        "spendable": 300,
+        "locked": 50
+      },
+      "C": {
+        "address": "0xE58ba9F8636D38284220B11DeD50709c8ac81cDC",
+        "spendable": 100,
+        "locked": 0
+      },
+      "D": {
+        "address": "0x46c0cEE83765BC4EDF03D0Ee440D34A8Dc7A0b2D",
+        "spendable": 19900,
+        "locked": 0
+      }
+    },
+    "sum": 1000000,
+    "invariantHolds": true
+  },
+  {
+    "at": "2026-12-13T17:51:01.327Z",
+    "step": "E7b invalid EIP-55 checksum rejected (tx hash kept)",
+    "badSpelling": "0x694b7D148b90C36Ba68581338111b8146eeb289E",
+    "hash": "0x408c2c3732936fac68245defa7a24b6ea9b69066c5505100c705ade5c146ef2c",
+    "status": "ACCEPTED",
+    "execution": "FINISHED_WITH_ERROR",
+    "supplyAfter": 1000000
+  },
+  {
+    "at": "2026-12-13T17:51:04.125Z",
+    "step": "E9 production configuration instance",
+    "address": "0x35688fe25cb9471Ca8b2605a9F4ef9C2F694933F",
+    "deployHash": "0x05cb76c0ac0124a2bcc06ac9026b5e4298b694f05bf58dc96a6191c374972b76",
+    "args": [
+      1000000,
+      10000,
+      1800,
+      0
+    ],
+    "challengeWindow": 1800,
+    "insurance": 10000,
+    "supply": 1000000,
+    "minter": "0x3eFc803E71141741C245783e60ca3F58938bc646",
+    "devForgeHash": "0xc828ac8b8c2e6a5e1265d4f65402643d1de8ddad9cc4e1669d731d1aaa4aa7c8"
+  }
+]

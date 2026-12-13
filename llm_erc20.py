@@ -202,6 +202,8 @@ class LlmErc20(gl.Contract):
     paused: u256
     tx_counter: u256
     insurance: u256
+    challenge_window: u256
+    dev_mode: u256
     balances: TreeMap[str, u256]
     locked: TreeMap[str, u256]
     allowances: TreeMap[str, u256]
@@ -209,11 +211,14 @@ class LlmErc20(gl.Contract):
     receivables: TreeMap[str, str]
     txs: TreeMap[str, str]
 
-    def __init__(self, initial_supply: int, insurance_seed: int = 0):
+    def __init__(self, initial_supply: int, insurance_seed: int = 0,
+                 challenge_window: int = CHALLENGE_WINDOW, dev_mode: int = 0):
         if initial_supply <= 0:
             raise gl.vm.UserError(f"{ERROR_EXPECTED} initial supply must be positive")
         if insurance_seed < 0 or insurance_seed > initial_supply:
             raise gl.vm.UserError(f"{ERROR_EXPECTED} invalid insurance seed")
+        if challenge_window <= 0 or challenge_window > LATE_WINDOW:
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} invalid challenge window")
         self.name = "LLM-ERC20 Token"
         self.symbol = "LLM20"
         self.decimals = u256(18)
@@ -222,6 +227,8 @@ class LlmErc20(gl.Contract):
         self.paused = u256(0)
         self.tx_counter = u256(0)
         self.insurance = u256(insurance_seed)
+        self.challenge_window = u256(challenge_window)
+        self.dev_mode = u256(1 if int(dev_mode) != 0 else 0)
         self.balances[_canon(str(gl.message.sender_address))] = u256(initial_supply - insurance_seed)
 
     # --- internal helpers ---
@@ -418,7 +425,7 @@ class LlmErc20(gl.Contract):
                 "timestamp": now,
             },
             "settled_at": now,
-            "finalize_at": now + CHALLENGE_WINDOW,
+            "finalize_at": now + int(self.challenge_window),
             "verdict": "",
             "verdict_reason": "",
             "adjudicated_at": 0,
@@ -541,7 +548,7 @@ class LlmErc20(gl.Contract):
 
     @gl.public.view
     def get_challenge_window(self) -> int:
-        return CHALLENGE_WINDOW
+        return int(self.challenge_window)
 
     @gl.public.view
     def get_tx(self, tx_hash: str) -> str:
@@ -674,6 +681,35 @@ class LlmErc20(gl.Contract):
         self._store_tx(tx_id, record)
         return STATUS_CONFIRMED
 
+    # --- testnet affordance: exercise the rollback branch with real funds ---
+
+    @gl.public.write
+    def dev_forge_settlement(self, to: str, amount: int, balance_shortfall: int = 1) -> str:
+        """Minter-only, and only on a contract deployed with dev_mode = 1.
+
+        Settles real funds but records a precondition that cannot be true, so a
+        challenge on it is a genuine fraud finding and the rollback branch can be
+        exercised onchain. A default deployment (dev_mode = 0) reverts here.
+        """
+        if int(self.dev_mode) == 0:
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} dev_mode is disabled")
+        self._check_unpaused()
+        sender = _canon(str(gl.message.sender_address))
+        if sender != _canon(str(self.minter)):
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} only minter can forge a dev settlement")
+        recipient = _canon(to)
+        if amount <= 0:
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} amount must be positive")
+        if int(balance_shortfall) <= 0:
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} balance shortfall must be positive")
+
+        tx_id = self._settle(sender, recipient, amount, "", 0, 0)
+        record = self._load_tx(tx_id)
+        record["preconditions"]["sender_balance_before"] = int(amount) - int(balance_shortfall)
+        record["dev_forged"] = 1
+        self._store_tx(tx_id, record)
+        return tx_id
+
     def _handle_leader_error(self, leaders_res, leader_fn) -> bool:
         leader_msg = leaders_res.message if hasattr(leaders_res, "message") else ""
         try:
@@ -710,7 +746,7 @@ Verification checklist:
 3) sender, recipient and operator are canonical addresses: 0x plus 40 lowercase hex digits, never the zero address
 4) a direct settlement records no operator and reserves no allowance; a delegated one records its operator and, unless the approval was unlimited, a positive reservation
 5) contract was not paused at settlement time
-6) the record is internally consistent: preconditions match the settlement fields, and finalize_at - settled_at equals the challenge window
+6) the record is internally consistent: preconditions must repeat the settlement's sender, recipient, operator, allowance_reserved and amount exactly, and finalize_at must not precede settled_at
 
 Decision rules:
 - "confirm": every check passes.

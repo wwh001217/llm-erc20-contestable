@@ -10,11 +10,16 @@ import sys
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+sys.path.insert(0, ROOT)
 
 import genlayer as G
-import llm_erc20_patched as M
-from llm_erc20_patched import LlmErc20
+try:
+    import llm_erc20 as M
+except ImportError:
+    import llm_erc20_patched as M
+LlmErc20 = M.LlmErc20
 
 A = "0x1111111111111111111111111111111111111111"
 B = "0x2222222222222222222222222222222222222222"
@@ -31,9 +36,9 @@ def bump(seconds):
     CLOCK["t"] += seconds
 
 
-def new_token(supply=1000, seed=0, minter=A):
+def new_token(supply=1000, seed=0, minter=A, window=1800, dev=0):
     G.set_sender(minter)
-    return LlmErc20(supply, seed)
+    return LlmErc20(supply, seed, window, dev)
 
 
 def bal(token, who):
@@ -354,6 +359,59 @@ def test_supply_invariant_under_mixed_load():
     token.challenge_transfer(tx)
     check_supply(token, "after late rollback")
     assert int(token.total_supply) == 1000
+
+
+def test_challenge_window_is_configurable():
+    token = new_token(1000, 0, window=5)
+    assert token.get_challenge_window() == 5
+    G.set_sender(A)
+    tx = token.transfer(B, 10)
+    expect_error(lambda: token.finalize(tx), "challenge window", "short window still open")
+    bump(6)
+    assert token.finalize(tx) == "CONFIRMED"
+    assert bal(token, B) == 10
+    expect_error(lambda: LlmErc20(1000, 0, 0, 0), "invalid challenge window", "zero window rejected")
+
+
+def test_dev_mode_gate_and_forged_settlement_rollback():
+    token = new_token(1000, 10)
+    G.set_sender(A)
+    expect_error(lambda: token.dev_forge_settlement(B, 50), "dev_mode is disabled", "forge without dev mode")
+
+    dev = new_token(1000, 10, dev=1)
+    G.set_sender(A)
+    tx = dev.dev_forge_settlement(B, 50)
+    rec = json.loads(dev.get_tx(tx))
+    assert rec["dev_forged"] == 1
+    assert rec["preconditions"]["sender_balance_before"] == 49, "forged precondition must be impossible"
+    assert locked(dev, B) == 50, "funds really move"
+
+    G.set_decision("rollback", 97, "sender_balance_before < amount")
+    G.set_sender(C)
+    assert dev.challenge_transfer(tx) == "ROLLED_BACK"
+    assert locked(dev, B) == 0 and bal(dev, A) == 990
+    check_supply(dev, "after forged escrow rollback")
+
+
+def test_forged_settlement_spent_then_challenged():
+    dev = new_token(1000, 10, dev=1)
+    G.set_sender(A)
+    tx = dev.dev_forge_settlement(B, 100)
+    bump(1801)
+    dev.finalize(tx)                      # B now holds 100 spendable
+    G.set_sender(B)
+    tx2 = dev.transfer(C, 95)
+    bump(1801)
+    dev.finalize(tx2)                     # B 5, C 95
+
+    bump(60)
+    G.set_decision("rollback", 97, "forged precondition")
+    G.set_sender(D)
+    assert dev.challenge_transfer(tx) == "ROLLED_BACK"
+    assert bal(dev, A) == 905 and bal(dev, B) == 0 and bal(dev, C) == 95
+    assert int(dev.insurance) == 0
+    assert dev.get_receivable(B, A) == 85
+    check_supply(dev, "after forged late rollback")
 
 
 def test_fuzz_supply_invariant():

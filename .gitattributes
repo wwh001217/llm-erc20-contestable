@@ -1,0 +1,8 @@
+# Keep the working tree byte-identical to the blobs: the on-chain deploy reads
+# this file, and the patches must apply to a fresh checkout.
+* text=auto eol=lf
+*.patch -text
+*.mjs text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.json text eol=lf

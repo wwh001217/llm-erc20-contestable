@@ -58,13 +58,22 @@ would otherwise need a human dispute process.
   `0x8B0C3DFC27e7710A7B68f1fE81838C1006B1d0a5`
 - Round-2 review: branch `fix/steward-round2` — `EVIDENCE.md` carries the change log, the
   point-by-point mapping to the review and the evidence matrix.
-- Local state-machine tests: `python tests/test_llm_erc20.py` → 15 passed, 0 failed. Direct and
+- Round-2 build, testnet instance: `0x43215f2ce9607Cba96ca96198719188f25c5d7C0`
+  (deploy `0x21fce384…19167`, constructor `(1_000_000, 10_000, 60, 1)` — 60 s challenge window,
+  `dev_mode = 1` so the rollback branch can be exercised inside one session).
+- Round-2 build, production configuration: `0x35688fe25cb9471Ca8b2605a9F4ef9C2F694933F`
+  (deploy `0x05cb76c0…972b76`, constructor `(1_000_000, 10_000, 1800, 0)` — the default
+  30-minute window; `dev_forge_settlement` is rejected there).
+- Local state-machine tests: `python tests/test_llm_erc20.py` → 18 passed, 0 failed. Direct and
   delegated settlements reach both confirm and rollback, equivalent address spellings share one
   key, a rollback filed after the recipient spent the credit goes through the recovery ladder,
   the receivable is repaid by the next inflow, and 200 randomized operations stay inside the
   supply invariant.
-- Onchain evidence for the round-2 build (redeployed address and the transaction trail) is posted
-  on the submission.
+- Transaction trail with explorer links: `EVIDENCE.md` § "On-chain evidence" — direct settlement
+  and finality, delegated settlement confirmed by the LLM checkpoint, rollback of a forged
+  settlement, rollback of a settled-and-spent credit through the recovery ladder, receivable
+  repayment, rejected address spellings, and Σ spendable + Σ locked + insurance read back as
+  `total_supply`. Raw records and the scripts that produced them: `deploy/`.
 
 ## Files
 
@@ -72,4 +81,6 @@ would otherwise need a human dispute process.
 - `tests/test_llm_erc20.py`, `tests/genlayer.py` — state-machine tests and the GenVM shim they
   run against
 - `EVIDENCE.md` — round-2 change log and evidence
-- `llm_erc20.patch` — the round-2 diff
+- `llm_erc20.patch` — the cumulative diff against the pre-review revision
+- `deploy/` — the Studio scripts (`ev1.mjs`…`checkinv.mjs`), `evidence.json` with the recorded
+  runs, and the two deployment records (no keys)
