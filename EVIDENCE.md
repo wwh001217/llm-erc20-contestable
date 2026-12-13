@@ -14,6 +14,9 @@ python tests/test_llm_erc20.py
 18 passed, 0 failed, 18 total
 ```
 
+`bash verify.sh` runs that plus the patch check below in one go (and honours
+`PYTHON=` if your interpreter is not `python3`).
+
 ## 1. `transfer_from` returns a txid but stores no record — fixed
 
 The previous code debited the sender, credited the recipient and returned

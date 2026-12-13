@@ -82,5 +82,7 @@ would otherwise need a human dispute process.
   run against
 - `EVIDENCE.md` — round-2 change log and evidence
 - `llm_erc20.patch` — the cumulative diff against the pre-review revision
+- `verify.sh` — one command: the tests, then a check that the patch rebuilds this exact
+  `llm_erc20.py`
 - `deploy/` — the Studio scripts (`ev1.mjs`…`checkinv.mjs`), `evidence.json` with the recorded
   runs, and the two deployment records (no keys)
